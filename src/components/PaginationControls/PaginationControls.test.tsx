@@ -114,4 +114,36 @@ describe("PaginationControls", () => {
     render(<PaginationControls {...defaultProps} currentPage={5} />);
     expect(screen.getAllByText("...")).toHaveLength(2);
   });
+
+  it("moves one page with the arrow keys and stops at both ends", async () => {
+    const user = userEvent.setup();
+    const { rerender, unmount } = render(
+      <PaginationControls {...defaultProps} />,
+    );
+    await user.keyboard("{ArrowLeft}{ArrowRight}");
+    expect(defaultProps.onPageChange).toHaveBeenCalledExactlyOnceWith(2);
+
+    rerender(<PaginationControls {...defaultProps} currentPage={10} />);
+    await user.keyboard("{ArrowRight}{ArrowLeft}");
+    expect(defaultProps.onPageChange).toHaveBeenCalledTimes(2);
+    expect(defaultProps.onPageChange).toHaveBeenLastCalledWith(9);
+
+    unmount();
+    await user.keyboard("{ArrowLeft}");
+    expect(defaultProps.onPageChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves shortcuts and text editing to the browser", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input defaultValue="Search" />
+        <PaginationControls {...defaultProps} currentPage={2} />
+      </>,
+    );
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}{Shift>}{ArrowRight}{/Shift}");
+    await user.click(screen.getByRole("textbox"));
+    await user.keyboard("{ArrowLeft}{ArrowRight}");
+    expect(defaultProps.onPageChange).not.toHaveBeenCalled();
+  });
 });

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import usePagination from "@/src/components/PaginationControls/usePagination";
 import PaginationButton, {
   BUTTON_STATES,
@@ -34,6 +35,36 @@ const PaginationControls = ({
   };
 
   const lastPage = paginationRange[paginationRange.length - 1];
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [role="slider"]',
+          ))
+      ) {
+        return;
+      }
+
+      const page = currentPage + (event.key === "ArrowLeft" ? -1 : 1);
+      if (typeof lastPage === "number" && page >= 1 && page <= lastPage) {
+        event.preventDefault();
+        onPageChange(page);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [currentPage, lastPage, onPageChange]);
+
   const lowerRange = (currentPage - 1) * pageSize + 1;
   const upperRange =
     currentPage * pageSize > totalCount ? totalCount : currentPage * pageSize;
